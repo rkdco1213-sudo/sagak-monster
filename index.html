@@ -1285,6 +1285,10 @@ function drawBattle(now){
   R(bx,152,64,1,26,K);R(bx,86,89,67,1,K);R(bx,84,88,3,1,K);
 }
 function drawBattleUI(now){
+  if(B.comboUntil>now){
+    const lift=RM?0:Math.round(7*(1-(B.comboUntil-now)/900));
+    txt(`${B.streak}연속!`,247,84-lift,{size:19,align:'center',color:'#9c3729'});
+  }
   txt(B.sp.name,16,26,{size:18});
   if(B.team&&B.team.length>1)B.team.forEach((t,k)=>{const x=22+k*16,y=56,c=k<B.ti?'#b8b0c0':'#e2604a';R(mx,x-4,y-6,8,12,K);R(mx,x-6,y-4,12,8,K);R(mx,x-3,y-5,6,10,c);R(mx,x-5,y-3,10,6,c);R(mx,x-5,y,10,1,K);R(mx,x-1,y-1,2,3,'#fffaf0')});
   if(B.turns)txt(`남은 문제 ${Math.max(0,B.turns-B.qn+(B.phase==='choose'?1:0))}`,20,64,{size:12,color:'#c83030'});
@@ -1313,8 +1317,22 @@ function drawBattleUI(now){
   }
 }
 function drawDialog(now){
+  const page=dlg.pages[dlg.i];
+  if(page.reward){
+    const {title,species}=page.reward;
+    box(20,6,120,84,true,true);
+    txt(title,160,45,{size:19,align:'center',color:'#2f7a68'});
+    species.forEach((sp,i)=>{
+      const sprite=monsterSprite(sp,false,S.mons[sp.id]?.shiny);
+      const center=species.length===1?160:i===0?98:222;
+      const lift=RM?0:Math.round(2*Math.sin(now/220));
+      mx.drawImage(sprite,center-34,57-lift,68,68);
+      txt(sp.name,center,153,{size:16,align:'center'});
+    });
+    if(species.length===2)txt('→',160,101,{size:22,align:'center'});
+  }
   box(0,96,160,48,true,true);
-  const page=dlg.pages[dlg.i];page.forEach((l,i)=>txt(l,22,230+i*34,{size:20}));
+  page.lines.forEach((l,i)=>txt(l,22,230+i*34,{size:20}));
   if(Math.floor(now/400)%2===0){for(let i=0;i<5;i++)R(mx,292+i,270+i,10-2*i,2,K)}
 }
 /* 게임보이 컬러풍 색 제한: 화면 색을 정해진 팔레트로만 바꿔 그림 */
@@ -1523,7 +1541,7 @@ async function chestOpen(x,y){
   const r=await runBattle({kind:'quest',sp:QSP.chest,hp:2,gen:()=>makeProblem(z),intro:['자물쇠 문제 2개를 풀면 상자가 열려!']});
   if(r!=='win'){await fadeIn();await say(['상자는 그대로 잠겨 있다. 다음에 다시 열어 보자.']);mode='walk';return}
   S.chests.push(key);S.maxHp+=3;S.hp=S.maxHp;shownHp=S.hp;
-  addCoins(5);const lines=['딸깍! 상자가 열렸다!','튼튼 열매를 찾았다! 최대 체력 +3, 체력도 모두 회복!','별조각 5개도 들어 있었다!',`보물상자 ${S.chests.length}/${CHESTS.length}개 찾음`];
+  addCoins(5);const lines=[{title:`보물상자 ${S.chests.length}/${CHESTS.length}`,species:[QSP.chest],text:'튼튼 열매 발견! 최대 체력 +3, 체력 모두 회복!'},'별조각 5개도 들어 있었다!'];
   if(S.chests.length===CHESTS.length)lines.push('섬의 보물상자를 모두 찾았다! 「보물 사냥꾼」 도장을 받았다!');
   save();await fadeIn();await say(lines);mode='walk';save();
 }
@@ -1584,8 +1602,17 @@ function sees(n){const [dx,dy]=DIRS[n.cdir];let x=n.cx,y=n.cy;for(let i=0;i<n.ra
 function say(lines){
   return new Promise(res=>{
     const prev=mode;mode='dialog';held=null;
-    const all=[];lines.forEach(l=>all.push(...wrap(l,276,20)));
-    const pages=[];for(let i=0;i<all.length;i+=2)pages.push(all.slice(i,i+2));
+    const pages=[];
+    let pending=[];
+    const flush=(rows,reward=null)=>{
+      for(let i=0;i<rows.length;i+=2)pages.push({lines:rows.slice(i,i+2),reward});
+    };
+    for(const line of lines){
+      if(typeof line==='string'){pending.push(...wrap(line,276,20));continue}
+      flush(pending);pending=[];
+      flush(wrap(line.text,276,20),line);
+    }
+    flush(pending);
     dlg={pages,i:0,done:()=>{dlg=null;mode=prev==='dialog'?'walk':prev;res()}};
   });
 }
@@ -1643,7 +1670,7 @@ function partnerWin(){
     S.mons[id].evolved=true;const nid=ev[0],first=!S.dex.includes(nid),m=S.mons[nid]||(S.mons[nid]={first:todayStr(),n:0,wins:0,shiny:false});
     m.n++;m.wins=Math.max(m.wins||0,S.mons[id].wins);if(S.mons[id].shiny)m.shiny=true;if(first)S.dex.push(nid);S.partner=nid;
     setTimeout(()=>sfx('sparkle'),1400);
-    out.push(`어라? ${josa(SPMAP[id].name,'의','의')} 모습이…!`,`${josa(SPMAP[id].name,'이','가')} ${ro(SPMAP[nid].name)} 진화했다!`,ev[2]);
+    out.push(`어라? ${josa(SPMAP[id].name,'의','의')} 모습이…!`,{title:'동료 진화!',species:[SPMAP[id],SPMAP[nid]],text:ev[2]});
     if(first)out.push(`${josa(SPMAP[nid].name,'이','가')} 도감에 새로 등록되었다!`)}
   return out;
 }
@@ -1662,7 +1689,7 @@ async function wildBattle(sp,opt={}){
     const id=sp.id,first=!S.dex.includes(id),before=S.dex.length;
     const m=S.mons[id]||(S.mons[id]={first:todayStr(),n:0,wins:0,shiny:false});zoneCount(1);m.n++;
     {const zz=zoneOf(id);if(zz)S.zc[zz]=(S.zc[zz]||0)+1}
-    if(first){S.dex.push(id);lines.push(`${josa(sp.name,'이','가')} 도감에 새로 등록되었다!`)}
+    if(first){S.dex.push(id);lines.push({title:`새 발견 · 도감 ${S.dex.length}/${SPECIES.length}`,species:[sp],text:sp.desc})}
     else lines.push(`${josa(sp.name,'을','를')} 또 잡았다! (${m.n}마리째)`);
     if(o.shiny&&!m.shiny){m.shiny=true;lines.push(`반짝이는 ${josa(sp.name,'을','를')} 도감에 기록했다!`)}
     lines.push(...partnerWin());
@@ -1744,7 +1771,7 @@ async function runBattle(o){
         const tier=retried?null:secs<5+tx?[1.5+fast,'번개처럼 빠른 정답! 효과가 굉장했다!']:secs<10+tx?[1.2+fast/2,'빠른 정답! 효과가 좋았다!']:[1,''];
         if(retried){dmg*=tk==='hint'?.75:.5;notes.push(tk==='hint'?'힌트를 보고 맞혔다! 레일 복습으로 데미지 75%':'힌트를 보고 맞혔다! (데미지 절반)')}
         else{dmg*=tier[0];if(tier[1])notes.push(tier[1])}
-        if(B.streak>=2){let bon=Math.min(6,2*(B.streak-1));if(tk==='combo')bon*=2;dmg+=bon;notes.push(`${B.streak}연속 정답 보너스! +${bon}`)}
+        if(B.streak>=2){B.comboUntil=performance.now()+900;let bon=Math.min(6,2*(B.streak-1));if(tk==='combo')bon*=2;dmg+=bon;notes.push(`${B.streak}연속 정답 보너스! +${bon}`)}
         if(tk==='aim'&&B.streak>=2){dmg+=4;notes.push('마름모 조준! 데미지 +4')}
         if(tk==='mult')dmg*=1.3;if(tk==='mult2')dmg*=1.5;
         dmg=Math.max(1,Math.round(dmg*(0.9+Math.random()*.2)));
