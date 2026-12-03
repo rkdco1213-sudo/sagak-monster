@@ -212,6 +212,17 @@ button{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webk
 }
 @media (pointer:coarse){.chip-btn,.items button,.dex .pick{min-height:44px}.sheet{max-height:calc(100dvh - 32px)}.top-btns{flex-wrap:wrap;overflow:visible}.top-btns button{flex-shrink:0}}
 </style>
+<style>
+.device{position:relative;isolation:isolate;border:1px solid #478675;
+  background:linear-gradient(125deg,#c4ebd9 0%,#99d8c3 32%,#83c7b3 76%,#6ab09d 100%);
+  box-shadow:inset 0 3px 0 #d8f3e5,inset -3px -5px 0 #549885,0 5px 0 #416e65,0 13px 24px #435d5529}
+.bezel{border:2px solid #536078;background:linear-gradient(155deg,#515c72,#323d50 72%);box-shadow:inset 0 2px 0 #68738a,0 2px 0 #c3e9d6}
+#screen{outline:2px solid #263444;box-shadow:0 0 0 4px #657085}
+.bezel-top .led{background:#ffe2a2;box-shadow:0 0 0 1px #614d50,0 0 5px #ffcb73}
+.ab button{background:radial-gradient(circle at 35% 25%,#fb9c84,#dd6d61 76%);border:2px solid #a95352;box-shadow:inset 1px 2px 0 #ffb59b,0 4px 0 #984e50}
+.dpad button{color:#e1e7e0;text-shadow:0 1px #263344}
+.hpbar{box-shadow:inset 0 1px 2px #192b3c}
+</style>
 </head>
 <body>
 
@@ -737,7 +748,12 @@ function geoSprite(G){
   (G.feet||[]).forEach(([fx,fy])=>{for(let y=-2;y<=1;y++)for(let x=-3;x<=3;x++)if((x/3.5)**2+(y/2)**2<=1)set(fx+x,fy+y,D)});
   const RB=['#f87060','#f8a848','#f8e060','#78d070','#60b0f0','#a080e0'];
   fill(G.poly,(x,y)=>{if(G.rainbow){const k=Math.floor((x-x0)/((x1-x0+1)/6));return y-y0<5?'#ffffff':RB[Math.max(0,Math.min(5,k))]}
-    const t=((x-x0)/(x1-x0+1)+(y-y0)/(y1-y0+1))/2;return t<.27?L:t>.7?D:M});
+    // Pixel-wide bevel follows the actual silhouette, including sloping edges.
+    if(!inP(G.poly,x-1.5,y-1.5))return L;
+    if(!inP(G.poly,x+2.5,y+2.5))return D;
+    const t=((x-x0)/(x1-x0+1)+(y-y0)/(y1-y0+1))/2;
+    const grain=((x^y)&1)?.025:-.025;
+    return t+grain<.32?L:t+grain>.73?D:M});
   (G.stripes||[]).forEach(s=>fill(s.pts,s.c));
   (G.post||[]).forEach(s=>fill(s.pts,s.c));
   // 얼굴
@@ -1246,6 +1262,19 @@ function drawWorld(now){
   for(let ty=ty0;ty<=ty0+9;ty++)for(let tx=tx0;tx<=tx0+10;tx++){
     let t=tileAt(m,tx,ty);if('HCGDRE'.includes(t))t='.';
     bx.drawImage(tileCanvas(m,t,tx,ty,frame),tx*TS-camX,ty*TS-camY);
+    if(m===MAPS.town){
+      const x=tx*TS-camX,y=ty*TS-camY,seed=hash(tx,ty,7);
+      if(t==='~' && seed%4===0){
+        const step=RM?0:Math.floor(now/460+seed%4)%4;
+        R(bx,x+3+step,y+5+(seed%6),4,1,'#c7f2ed');
+        R(bx,x+8+step,y+4+(seed%6),1,1,'#eaffee');
+      }
+      if(t==='.' && seed%9===0){
+        const dx=x+4+seed%7,dy=y+5+seed%6;
+        R(bx,dx,dy,1,3,'#60955c');R(bx,dx+1,dy+1,2,1,'#60955c');
+        R(bx,dx-1,dy-1,3,1,zoneAt(ty)>=3?'#ffcb85':'#fff0b4');
+      }
+    }
   }
   for(const b of m.buildings)drawBuilding(b,b.x*TS-camX,b.y*TS-camY);
   for(const p of m.props)drawProp(p,p.x*TS-camX,p.y*TS-camY);
@@ -1269,11 +1298,73 @@ function drawWorld(now){
 }
 function pxEllipse(cx,cy,rx,ry,fill,edge){for(let y=Math.floor(cy-ry);y<=cy+ry;y++)for(let x=Math.floor(cx-rx);x<=cx+rx;x++){const d=((x+.5-cx)/rx)**2+((y+.5-cy)/ry)**2;if(d<=1)R(bx,x,y,1,1,d>.75?edge:fill)}}
 function hpBar(x,y,w,r){R(bx,x-1,y-1,w+2,5,K);R(bx,x,y,w,3,'#f8f8f8');R(bx,x,y,Math.max(0,Math.round(w*r)),3,r>.5?'#48c048':r>.25?'#f8c030':'#e84838')}
+// Each landscape is drawn once on the native 160-pixel grid.
+const landscapes=new Map();
+const arenaColors=[
+  ['#c6e6d5','#f6ecc4','#95bc9f','#598d70','#c3d696','#8cb075'],
+  ['#b5deec','#f4edd0','#92b9bb','#578e9b','#addcd7','#80bbb9'],
+  ['#ffd3ac','#fff0c5','#cf9c83','#aa7467','#e5bf86','#ba9369'],
+  ['#d6d2ee','#ffebdc','#bba2ca','#867eaa','#dfcad6','#b29eb8'],
+  ['#b7c4e4','#fbe2cb','#9b9fbc','#626986','#c3bfbd','#9996a1']
+];
+function arenaBackdrop(zone){
+  if(landscapes.has(zone))return landscapes.get(zone);
+  const [canvas,g]=mk(LW,LH);
+  const [sky,light,far,near,ground,shade]=arenaColors[zone-1];
+  const rect=(x,y,w,h,color)=>R(g,x,y,w,h,color);
+  rect(0,0,LW,LH,sky);
+  rect(0,28,LW,30,light);
+  for(let x=0;x<LW;x+=2)rect(x,26+(x%4),1,2,light);
+  for(let y=-8;y<=8;y++){
+    const half=Math.floor(Math.sqrt(64-y*y));
+    rect(93-half,19+y,2*half+1,1,'#fff4ce');
+  }
+  for(const [x,y,w] of [[3,13,28],[50,20,15],[113,9,26]]){
+    rect(x,y,w,2,light);rect(x+5,y-2,w-12,2,light);
+  }
+  for(let x=0;x<LW;x++){
+    const ridge=39+Math.round(5*Math.sin(x/19)+3*Math.sin(x/8));
+    rect(x,ridge,1,60-ridge,far);
+  }
+  for(let x=-7;x<LW;x+=17){
+    const y=39+Math.round(3*Math.sin(x));
+    if(zone===1||zone===2){
+      for(let k=0;k<4;k++)rect(x+6-k*2,y+k*3,2+k*4,4,near);
+      rect(x+5,y+12,3,7,near);
+    }else if(zone===3){
+      const rise=4+Math.abs(Math.round(4*Math.sin(x/12)));
+      for(let k=0;k<rise;k++)rect(x+4-(k>>1),y+k,9+k,1,near);
+      rect(x+2,y,11,1,far);rect(x-1,y+rise,19,18,near);
+    }else if(zone===4){
+      const height=6+Math.abs(Math.round(5*Math.cos(x/8)));
+      for(let k=0;k<height*2;k++){
+        const width=Math.floor((height-Math.abs(height-k))*.65);
+        rect(x+7-width,y-4+k,width+1,1,far);
+        rect(x+8,y-4+k,width,1,near);
+      }
+    }else{
+      rect(x,y,17,18,near);rect(x,y-4,4,4,near);rect(x+9,y-4,4,4,near);
+      rect(x+6,y+4,2,5,far);
+    }
+  }
+  rect(0,55,LW,89,ground);
+  for(let row=0;row<7;row++)for(let i=0;i<12;i++){
+    const x=(i*23+row*11)%160,y=56+row*6+(i%3);
+    rect(x,y,zone===2?6:2,1,shade);
+    if(zone===2)rect(x+2,y-1,3,1,light);
+  }
+  landscapes.set(zone,canvas);return canvas;
+}
 function drawBattle(now){
-  ['#cfeefa','#d8f2fa','#e2f6f8','#ecf9f4','#f4fbea'].forEach((c,i)=>R(bx,0,i*12,LW,12,c));R(bx,0,60,LW,LH-60,'#e6f5cf');
-  for(const [cx,cy] of [[30,14],[70,8]]){R(bx,cx,cy,18,4,'#ffffff');R(bx,cx+4,cy-3,10,3,'#ffffff')}
-  R(bx,0,56,LW,4,'#cfe9b0');
-  if(B.sp.zone==='water')pxEllipse(128,47,30,6,'#8fd0f0','#5aa8d8');else pxEllipse(128,47,30,6,'#b8e2a0','#8cc878');pxEllipse(40,95,34,6,'#b8e2a0','#8cc878');
+  const zone=S.map==='gym'?5:S.map==='town'?Math.max(1,zoneAt(S.y)):1;
+  bx.drawImage(arenaBackdrop(zone),0,0);
+  const colors=arenaColors[zone-1];
+  for(const [x,y,r] of [[128,47,30],[40,95,34]]){
+    pxEllipse(x,y+2,r,6,colors[5],colors[3]);
+    pxEllipse(x,y,r,5,colors[4],colors[5]);
+    R(bx,x-9,y-3,13,1,colors[1]);
+  }
+  R(bx,4,2,76,30,'#fff8dc');R(bx,84,63,71,28,'#fff8dc');
   const blink=B.blinkUntil>now&&Math.floor(now/70)%2;
   if(!blink&&B.eDrop<44){bx.save();bx.beginPath();bx.rect(92,0,68,52);bx.clip();{const ms=monsterSprite(B.sp,false,B.kind==='wild'&&B.shiny);bx.drawImage(ms,128-Math.round(ms.width/2)+Math.round(B.eOff),Math.max(0,50-ms.height)+Math.round(B.eDrop))};bx.restore()}
   if(B.kind==='wild'&&B.shiny&&B.eDrop<44){for(let k=0;k<4;k++){const ph=(now/400+k*.25)%1,on=ph<.5;if(!on)continue;const sx=108+((k*29)%44)+Math.round(B.eOff),sy=6+((k*17)%36);R(bx,sx,sy-2,1,5,'#fff6c8');R(bx,sx-2,sy,5,1,'#fff6c8');R(bx,sx,sy,1,1,'#ffd84a')}}
