@@ -1210,7 +1210,7 @@ function keeperReady(z){return zoneCount(z)>=NEED&&questReady(z)}
 let npcs=[];
 function resetNpcs(){npcs=[...TRAINERS,{id:'mom',name:'엄마',map:'home',x:6,y:5,dir:'left',range:0,spr:MOM,talk:true},
   ...Object.entries(QUESTS).map(([z,q])=>({id:q.id,name:q.name,map:'town',x:q.x,y:q.y,dir:q.dir,range:0,spr:q.spr,quest:+z})),
-  {id:'examiner',name:'시험관 반듯',map:'gym',x:8,y:2,dir:'down',range:0,spr:QN5,exam:true},
+  {id:'examiner',name:'시험관 반듯',map:'gym',x:8,y:4,dir:'left',range:0,spr:QN5,exam:true},
   {id:'shop',name:'상인 반짝',map:'town',x:17,y:47,dir:'left',range:0,spr:QN2,shop:true}].map(t=>{const b=S.beaten.includes(t.id);return{map:'gym',...t,cx:b&&t.ax!=null?t.ax:t.x,cy:b&&t.ay!=null?t.ay:t.y,cdir:t.dir,beaten:b,anim:null,bang:false}})}
 
 let mode='walk',moving=null,held=null,lastBump=0,stepCount=0,safe=0,frame=0;
