@@ -147,6 +147,9 @@ button:focus-visible{outline:3px solid #f8d030;outline-offset:2px}
 .dexhead .prog i{display:block;height:100%;background:#e2604a}
 .dex canvas{width:84px;height:84px;image-rendering:pixelated;image-rendering:crisp-edges;display:block;margin:0 auto}
 .dex .no{font-family:var(--f-mono);font-size:11px;color:var(--muted)}
+#dexGrid details{border-top:2px solid #d9d3be;margin:8px 0}
+#dexGrid summary{cursor:pointer;padding:12px 6px;color:#305c50;font-size:18px}
+#dexGrid summary b{font:700 13px var(--f-mono);background:#def0df;padding:3px 7px;border-radius:5px}
 .dex .nm{font-size:15px}
 .dex .zone{font-size:12px;color:var(--muted)}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
@@ -246,7 +249,7 @@ button{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webk
     <div class="hud">
       <span class="lv" id="lv">Lv.1</span>
       <div class="hpbox"><span>체력</span><div class="hpbar"><i id="hpFill" style="width:100%"></i></div><span class="hpnum" id="hpNum">30/30</span></div>
-      <span class="meta" id="meta">도감 0/6</span>
+      <span class="meta" id="meta">도감</span>
       <span class="items"><span class="coin" id="coinNum">별조각 0</span><button id="eraserBtn" type="button" title="배틀에서 틀린 보기 하나를 지워요">지우개 0</button><button id="potionBtn" type="button" title="체력을 25 회복해요">물약 0</button></span>
     </div>
     <div class="bezel" id="bezel">
@@ -662,6 +665,16 @@ const SPECIES=[
  {id:'mujigae',name:'무지개네모',zone:'special',rarity:'legend',desc:'모든 사각형의 성질을 품은 전설의 정사각형.',hint:'성주를 이긴 탐험가만 만날 수 있는 전설의 몬스터. 5문제 안에 쓰러뜨려야 해요.'}
 ];
 const RLABEL={common:'흔함',uncommon:'보통',rare:'희귀',legend:'전설'};
+SPECIES.push(
+  {"id":"owl","name":"각눈부엉","zone":1,"rarity":"uncommon","desc":"나뭇가지에 앉아 직각 눈썹을 찡긋해요.","hint":"수직 숲 풀숲에서 두 귀가 솟은 그림자를 찾아봐요."},
+  {"id":"mole","name":"직각두더","zone":1,"rarity":"rare","desc":"반듯하게 꺾인 굴에서 흙 묻은 두 앞발을 내밀어요.","hint":"수직 숲 풀숲의 땅속에서 올라와요."},
+  {"id":"skate","name":"나란가오리","zone":2,"rarity":"uncommon","desc":"등에 나란한 두 줄을 달고 강둑을 낮게 날아요.","hint":"평행 강 물가의 풀숲을 걸어봐요."},
+  {"id":"heron","name":"갈대왜가리","zone":2,"rarity":"rare","desc":"평행한 두 다리로 물가에 서서 작은 물결을 살펴요.","hint":"평행 강의 풀숲에서 긴 부리를 찾아요."},
+  {"id":"crab","name":"사다리집게","zone":3,"rarity":"uncommon","desc":"사다리꼴 등껍질 아래에서 커다란 두 집게가 튀어나와요.","hint":"사다리꼴 언덕의 풀숲에서 집게 그림자를 찾아요."},
+  {"id":"snail","name":"빗금달팽","zone":3,"rarity":"rare","desc":"비스듬한 평행사변형 껍데기를 지고 느릿느릿 걸어요.","hint":"사다리꼴 언덕에서 기울어진 껍데기를 찾아요."},
+  {"id":"moth","name":"마름나방","zone":4,"rarity":"uncommon","desc":"네 변의 길이가 같은 두 날개로 광장을 맴돌아요.","hint":"마름모 광장 풀숲에서 넓은 날개를 찾아요."},
+  {"id":"fox","name":"수정여우","zone":4,"rarity":"rare","desc":"마름모 모양 꼬리 끝에 보랏빛 수정이 자라요.","hint":"마름모 광장의 풀숲에서 뾰족한 귀를 찾아요."},
+);
 const TRAITS={
  sujik:{k:'atk',name:'십자 펀치',desc:'공격력 +3'},
  giyeok:{k:'guard',name:'직각 방패',desc:'틀렸을 때 받는 데미지 -2'},
@@ -677,6 +690,16 @@ const TRAITS={
  kkokji:{k:'round',name:'별가루 반짝',desc:'데미지가 10, 20, 30처럼 딱 떨어지는 수로 커져요 (13 → 20)'},
  mujigae:{k:'mult2',name:'전설의 빛',desc:'모든 공격이 아주 많이 세져요'}
 };
+Object.assign(TRAITS,{
+  owl:{"k":"guard","name":"깃털 방패","desc":"틀렸을 때 받는 데미지 -2"},
+  mole:{"k":"atk","name":"굴 파기","desc":"공격력 +3"},
+  skate:{"k":"heal","name":"물결 숨","desc":"맞힐 때마다 체력 +2"},
+  heron:{"k":"time","name":"기다림","desc":"속도 보너스 시간이 3초 늘어요"},
+  crab:{"k":"guard","name":"집게 방패","desc":"틀렸을 때 받는 데미지 -2"},
+  snail:{"k":"hint","name":"느긋한 복습","desc":"힌트를 보고 맞혀도 데미지 75%"},
+  moth:{"k":"combo","name":"날갯짓","desc":"연속 정답 보너스 2배"},
+  fox:{"k":"aim","name":"수정 조준","desc":"2연속 정답부터 데미지 +4"},
+});
 const TK=Object.fromEntries(Object.entries(TRAITS).map(([k,v])=>[k,v.k]));
 /* 진화: 조건이 하나씩 더해지며 사다리꼴 → 평행사변형 → 마름모 → 정사각형 */
 const EVO={
@@ -685,7 +708,10 @@ const EVO={
  mareum:['nemo',4,'네 각이 모두 직각이 되어서 정사각형이 되었어요!']
 };
 const FLEE=['nemo'];
-const TITLES=[[0,'새내기 탐험가'],[3,'꼬마 수집가'],[6,'도형 수집가'],[10,'사각형 탐험 대장'],[13,'사각형 박사']];
+const TITLES=[[0,'새내기 탐험가'],[3,'꼬마 수집가'],[6,'도형 수집가'],[10,'사각형 탐험 대장'],[13,'사각형 박사'],[17,'도형 생태학자'],[SPECIES.length,'도감 완성자']];
+const albumNames=['특별한 만남','수직 숲','평행 강','사다리꼴 언덕','마름모 광장'];
+const albumOf=sp=>sp.zone==='water'?2:typeof sp.zone==='number'?sp.zone:0;
+function albumSpecies(section){return SPECIES.filter(sp=>albumOf(sp)===section)}
 const titleOf=n=>TITLES.filter(t=>n>=t[0]).pop()[1];
 const pLv=id=>{const m=S.mons&&S.mons[id];return Math.min(5,1+Math.floor(((m&&m.wins)||0)/3))};
 const todayStr=()=>{const d=new Date();return `${d.getMonth()+1}월 ${d.getDate()}일`};
@@ -727,6 +753,14 @@ const GEO={
 };
 /* 퀘스트·보물상자·시험지 (도감에는 없는 퍼즐 친구들) */
 Object.assign(GEO,{
+  owl:{"poly":[[7,7],[18,13],[30,13],[41,7],[40,31],[34,39],[24,44],[14,39],[8,31]],"col":["#fff0bf","#c49267","#775773"],"face":[24,25],"gap":4,"pre":[{"pts":[[8,23],[1,15],[6,34],[13,36]],"c":"#c49267"},{"pts":[[39,23],[47,16],[42,35],[35,36]],"c":"#775773"}]},
+  mole:{"poly":[[8,33],[11,21],[18,13],[31,11],[37,17],[41,32],[35,39],[13,39]],"col":["#ffd6bd","#bc7363","#714856"],"face":[24,25],"gap":4,"pre":[{"pts":[[2,29],[12,26],[16,38],[5,39]],"c":"#bc7363"},{"pts":[[34,27],[45,29],[43,40],[31,37]],"c":"#714856"}]},
+  skate:{"poly":[[3,23],[15,19],[24,11],[32,19],[45,23],[32,31],[24,35],[16,30]],"col":["#c7f3fc","#61adc3","#476799"],"face":[24,25],"gap":4,"pre":[{"pts":[[24,31],[32,38],[40,39],[46,35],[43,41],[31,42]],"c":"#61adc3"}]},
+  heron:{"poly":[[10,30],[20,23],[23,10],[29,7],[35,11],[32,16],[28,17],[29,31],[18,36]],"col":["#fff3d6","#dfb389","#ab7779"],"face":[28,12],"gap":2,"pre":[{"pts":[[32,10],[46,15],[31,15]],"c":"#dfb389"},{"pts":[[16,32],[18,32],[18,44],[16,44]],"c":"#ab7779"},{"pts":[[23,32],[25,32],[25,44],[23,44]],"c":"#dfb389"}]},
+  crab:{"poly":[[14,17],[34,17],[42,36],[6,36]],"col":["#ffdec1","#f18a67","#ab5055"],"face":[24,25],"gap":4,"pre":[{"pts":[[7,31],[1,20],[2,10],[7,17],[12,9],[13,22]],"c":"#f18a67"},{"pts":[[38,30],[34,18],[37,8],[41,16],[46,10],[46,22]],"c":"#ab5055"}]},
+  snail:{"poly":[[13,12],[39,12],[31,35],[5,35]],"col":["#fff1ab","#debc58","#8e8951"],"face":[39,30],"gap":4,"pre":[{"pts":[[4,34],[31,31],[36,25],[44,25],[45,38],[37,41],[3,40]],"c":"#debc58"},{"pts":[[37,26],[35,17],[38,16],[40,26]],"c":"#8e8951"}]},
+  moth:{"poly":[[21,18],[24,13],[28,18],[27,32],[24,39],[21,32]],"col":["#ffe2f1","#be8ac7","#845b9b"],"face":[24,23],"gap":2,"pre":[{"pts":[[13,9],[24,24],[13,39],[2,24]],"c":"#be8ac7"},{"pts":[[35,9],[46,24],[35,39],[24,24]],"c":"#845b9b"}]},
+  fox:{"poly":[[6,8],[17,16],[24,16],[33,7],[32,25],[28,33],[20,39],[10,32]],"col":["#e8deff","#9989d5","#655996"],"face":[20,24],"gap":4,"pre":[{"pts":[[28,32],[38,23],[47,19],[44,31],[35,39],[26,39]],"c":"#9989d5"},{"pts":[[40,14],[46,20],[40,26],[34,20]],"c":"#655996"}]},
  qfence:{poly:[[6,14],[42,14],[42,40],[6,40]],col:['#ffe6c0','#d8a060','#8a5a30'],face:[24,25],gap:4,marks:[['r',0],['r',3]],feet:[[13,42],[35,42]],stripes:[{pts:[[6,20],[42,20],[42,22],[6,22]],c:'#8a5a30'},{pts:[[6,32],[42,32],[42,34],[6,34]],c:'#8a5a30'}]},
  qbridge:{poly:[[4,38],[32,38],[44,14],[16,14]],col:['#d8f2ff','#7cb8e8','#3a6ab0'],face:[24,25],gap:4,marks:[['p',0,1],['p',2,1]],feet:[[14,40],[30,40]]},
  qplan:{poly:[[4,40],[44,40],[34,12],[14,12]],col:['#e8f4ff','#8cb8f0','#3a62b0'],face:[24,27],gap:4,marks:[['p',0,1],['p',2,1]],feet:[[14,42],[34,42]],stripes:[{pts:[[12,30],[36,30],[36,31],[12,31]],c:'#ffffff'}]},
@@ -1773,7 +1807,9 @@ function pickWild(z){
   if(S.badge&&Math.random()<.04)return{sp:SPMAP.mujigae};
   if((S.streakAll||0)>=5&&Math.random()<.3)return{sp:SPMAP.kkokji,shiny};
   if(z===4&&Math.random()<.07)return{sp:SPMAP.nemo,shiny};
-  const list=SPECIES.filter(s=>s.zone===z),w=list.map(s=>s.rarity==='common'?3:2);
+  const list=SPECIES.filter(s=>s.zone===z),missing=list.filter(s=>!S.dex.includes(s.id));
+  if(missing.length&&zoneCount(z)%3===2)return{sp:pickOne(missing),shiny};
+  const w=list.map(s=>s.rarity==='common'?4:s.rarity==='rare'?1:2);
   let r=Math.random()*w.reduce((a,b)=>a+b,0),k=0;while(k<list.length-1&&r>w[k]){r-=w[k];k++}
   return{sp:list[k],shiny};
 }
@@ -1806,7 +1842,10 @@ async function wildBattle(sp,opt={}){
     const id=sp.id,first=!S.dex.includes(id),before=S.dex.length;
     const m=S.mons[id]||(S.mons[id]={first:todayStr(),n:0,wins:0,shiny:false});zoneCount(1);m.n++;
     {const zz=zoneOf(id);if(zz)S.zc[zz]=(S.zc[zz]||0)+1}
-    if(first){S.dex.push(id);lines.push({title:`새 발견 · 도감 ${S.dex.length}/${SPECIES.length}`,species:[sp],text:sp.desc})}
+    if(first){S.dex.push(id);lines.push({title:`새 발견 · 도감 ${S.dex.length}/${SPECIES.length}`,species:[sp],text:sp.desc});
+      const section=albumOf(sp);
+      if(albumSpecies(section).every(s=>S.dex.includes(s.id)))lines.push(`${albumNames[section]} 수집 도장을 얻었다!`);
+    }
     else lines.push(`${josa(sp.name,'을','를')} 또 잡았다! (${m.n}마리째)`);
     if(o.shiny&&!m.shiny){m.shiny=true;lines.push(`반짝이는 ${josa(sp.name,'을','를')} 도감에 기록했다!`)}
     lines.push(...partnerWin());
@@ -2145,7 +2184,7 @@ function openDex(){
     <div class="prog"><i style="width:${Math.round(n/T*100)}%"></i></div>
     <p class="sub">${n}/${T}마리 모음${shinies?` · 반짝이 ${shinies}마리`:''}${next?` · ${next[0]-n}마리 더 모으면 「${next[1]}」`:' · 도감 완성!'}</p></div>
   <p class="sub">${S.partner?`함께 싸우는 동료: <b>${SPMAP[S.partner].name}</b> Lv.${pLv(S.partner)} — 배틀 3번 이길 때마다 레벨이 올라요.`:'몬스터를 잡으면 동료가 되어 배틀에서 함께 싸워요.'}</p>
-  <div class="dex" id="dexGrid"></div>
+  <div id="dexGrid"></div>
   <h3>성주의 몬스터</h3><div class="dex" id="bossGrid"></div>
   <h3>풀이 기록 <small class="sub">(첫 답 기준)</small></h3><div class="stats"><div><b>${correct}</b><span>첫 정답</span></div><div><b>${wrong}</b><span>첫 오답</span></div><div><b>${rate}</b><span>정답률</span></div><div><b>${S.bestStreak||0}</b><span>최고 연속</span></div></div>
   <p class="sub" style="margin-top:10px">진행: ${curStage()}단계 · 문지기 ${S.beaten.filter(i=>/^k/.test(i)).length}/4명 · 성의 기사 ${S.beaten.filter(i=>/^t/.test(i)).length}/2명 · 성주 ${S.badge?'승리':'도전 전'}<br>별조각 ${S.coins||0}개 · 지우개 ${S.items.eraser||0} · 물약 ${S.items.potion||0}<br>탐험 도장 ${S.quests.length}/4 · 보물상자 ${S.chests.length}/${CHESTS.length} · 박사 시험 ${S.exam?S.exam.best+'/10':'아직'} · 탐험 시간 ${fmtTime(S.playSec)}</p>
@@ -2153,7 +2192,18 @@ function openDex(){
   <div class="row-btns">${S.exam?'<button class="reset" id="certBtn" type="button">시험 결과·인증서</button>':''}<button class="reset" id="reportBtn" type="button">학습 기록 저장</button><button class="close" id="closeBtn" type="button">닫기</button></div>`);
   {const cb=$('#certBtn');if(cb)cb.onclick=showCert}
   $('#reportBtn').onclick=downloadReport;
-  const grid=$('#dexGrid');SPECIES.forEach((sp,i)=>grid.appendChild(dexCard(sp,i)));
+  const grid=$('#dexGrid');
+  for(const section of [1,2,3,4,0]){
+    const species=albumSpecies(section),missing=species.filter(sp=>!S.dex.includes(sp.id));
+    const album=document.createElement('details');
+    album.open=section===Math.min(curStage(),4);
+    const count=species.length-missing.length;
+    album.innerHTML=`<summary>${albumNames[section]} <b>${count}/${species.length}</b> ${missing.length?'':'✦ 수집 도장'}</summary>`;
+    if(missing.length){const clue=document.createElement('p');clue.className='sub';clue.textContent='탐험 단서 · '+missing[0].hint;album.appendChild(clue)}
+    const cards=document.createElement('div');cards.className='dex';
+    for(const sp of species)cards.appendChild(dexCard(sp,SPECIES.indexOf(sp)));
+    album.appendChild(cards);grid.appendChild(album);
+  }
   $('#bossGrid').appendChild(dexCard(BOSS,0,true));
   grid.onclick=e=>{const b=e.target.closest('.pick');if(!b)return;S.partner=b.dataset.id;save();sfx('select');openDex()};
   if(keep)$('#sheet').scrollTop=keep;
