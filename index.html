@@ -225,6 +225,10 @@ button{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webk
 .ab button{background:radial-gradient(circle at 35% 25%,#fb9c84,#dd6d61 76%);border:2px solid #a95352;box-shadow:inset 1px 2px 0 #ffb59b,0 4px 0 #984e50}
 .dpad button{color:#e1e7e0;text-shadow:0 1px #263344}
 .hpbar{box-shadow:inset 0 1px 2px #192b3c}
+/* 작은 화면·가로 화면 보정 */
+@media (max-width:440px){.top-btns{flex-wrap:nowrap!important;overflow-x:auto!important;max-width:100%;padding-bottom:2px}.top-btns .chip-btn{flex:none;min-height:38px}}
+@media (orientation:landscape) and (max-height:820px){.mid{display:none}.deck{grid-template-columns:auto 1fr auto}.ab{justify-self:end;grid-column:3}}
+@media (orientation:landscape) and (max-height:500px){.chip-btn,.items button{min-height:32px!important}.hud{row-gap:2px}}
 </style>
 </head>
 <body>
