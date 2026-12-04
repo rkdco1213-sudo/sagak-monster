@@ -243,6 +243,7 @@ button{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webk
     <div class="top-btns">
       <button class="chip-btn" id="dexBtn" type="button">도감·기록</button>
       <button class="chip-btn" id="practiceBtn" type="button">복습</button>
+      <button class="chip-btn" id="homeBtn" type="button">집으로</button>
       <button class="chip-btn" id="helpBtn" type="button">하는 법</button>
       <button class="chip-btn" id="sndBtn" type="button">소리 켜짐</button>
       <button class="chip-btn" id="fsBtn" type="button">전체 화면</button>
@@ -2301,6 +2302,16 @@ async function startPractice(stage){
   const retry=$('#retryPractice');if(retry)retry.onclick=openPractice;
 }
 $('#practiceBtn').onclick=openPractice;
+async function returnHome(){
+  if(mode!=='walk'||moving||!$('#modal').hidden){
+    toast('탐험 화면에서 걸음을 멈추고 눌러 주세요.');
+    return;
+  }
+  if(S.map==='home'){toast('이미 집 안에 있어요.');return}
+  clearInput();
+  await changeMap('home',4,7,'up');
+}
+$('#homeBtn').onclick=returnHome;
 $('#helpBtn').onclick=openHelp;
 /* 전체 화면 */
 $('#fsBtn').onclick=()=>{
