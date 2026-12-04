@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>사각형 몬스터 인디스쿨 글</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Do+Hyeon&display=swap">
+<style>
+/* VOICE: 동료 선생님이 쓴 편한 게시글. IDEA: 인디스쿨 글쓰기 화면 그대로의 미리보기 + 복사 도구.
+   PICTURE: 게임 화면 사진들. COLOUR/TYPE: 게임 쪽 민트·크림·주황, Do Hyeon + Gowun Dodum.
+   LAYOUT: 위에 고정 복사 막대, 아래 한 줄 기둥 게시글. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f6f1e7,#1f1c24);--card:light-dark(#fffdf8,#2a2630);--ink:light-dark(#2f2a36,#f1ebe2);
+  --muted:light-dark(#7a7282,#b0a8b8);--line:light-dark(#e4dccd,#3d3744);--accent:light-dark(#d9543f,#f27a68);
+  --accent-ink:light-dark(#fffaf0,#1f1c24);--ok:light-dark(#2f8f5a,#6fd39a);--mint:light-dark(#e3f4ec,#24372f);
+  --f-display:"Do Hyeon","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --f-body:"Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--f-body);overflow-x:clip;padding:0 max(16px,env(safe-area-inset-right,0px)) 56px max(16px,env(safe-area-inset-left,0px))}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);padding:14px 0 12px;border-bottom:1px solid var(--line);max-width:760px;margin:0 auto}
+.bar h1{font-family:var(--f-display);font-weight:400;font-size:26px;line-height:1.1;margin:0 0 6px}
+.bar p{margin:0 0 10px;color:var(--muted);font-size:14px;line-height:1.55}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.btns button{font:15px var(--f-body);border-radius:10px;padding:10px 14px;min-height:44px;cursor:pointer;border:2px solid var(--ink);background:var(--card);color:var(--ink)}
+.btns button.main{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}
+.btns button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.toast{min-height:22px;margin-top:8px;font-size:14px;color:var(--ok)}
+.post{max-width:760px;margin:18px auto 0;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:24px 24px 30px}
+.ttl{font-family:var(--f-display);font-size:24px;line-height:1.35;margin:0 0 18px;padding-bottom:14px;border-bottom:1px dashed var(--line);text-wrap:balance}
+.ttl small{display:block;font:13px var(--f-body);color:var(--muted);margin-bottom:4px}
+.body h3{font-family:var(--f-display);font-weight:400;font-size:21px;margin:28px 0 10px;color:var(--accent)}
+.body p{font-size:16px;line-height:1.85;margin:0 0 14px;max-width:65ch}
+.body ul{margin:0 0 16px;padding-left:22px;line-height:1.85}
+.body figure{margin:6px 0 22px}
+.body .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:6px 0 22px}
+.body .pair figure{margin:0}
+.body img{display:block;width:100%;height:auto;border-radius:8px;border:1px solid var(--line);image-rendering:pixelated;background:#fff}
+.body img.wide{image-rendering:auto}
+.body figcaption{font-size:13px;color:var(--muted);margin-top:6px}
+.body a{color:var(--accent);overflow-wrap:anywhere}
+.link{display:inline-block;background:var(--mint);border-radius:10px;padding:10px 14px;font-weight:700}
+.note{max-width:760px;margin:14px auto 0;font-size:13px;color:var(--muted);line-height:1.6}
+#copyArea{position:fixed;left:-9999px;top:0;width:600px}
+@media(max-width:520px){.post{padding:16px}.body .pair{grid-template-columns:1fr}.btns button{flex:1 1 140px}.bar h1{font-size:22px}}
+</style>
+</head>
+<body>
+<div class="bar">
+  <h1>인디스쿨 글 복사</h1>
+  <p>① <b>제목 복사</b> → 제목 칸에 붙여 넣기 &nbsp;② <b>본문 전체 복사</b> → 본문 칸에 붙여 넣기. 사진도 같은 순서로 들어가요. 사진이 안 들어가면 <b>글자만 복사</b> 후 [사진] 자리에 직접 넣어 주세요.</p>
+  <div class="btns">
+    <button type="button" id="copyTitle">제목 복사</button>
+    <button type="button" id="copyBody" class="main">본문 전체 복사 (사진 포함)</button>
+    <button type="button" id="copyText">글자만 복사</button>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</div>
+
+<article class="post">
+  <div class="ttl"><small>제목</small><span id="title">사각형 몬스터! (포켓몬 골드버전👽 참고해서 만든 4학년 사각형 단원 게임)</span></div>
+  <div class="body" id="body"></div>
+</article>
+<p class="note">사진은 GitHub 저장소(rkdco1213-sudo/sagak-monster의 post 폴더)에 올라가 있어서, 복사해서 붙여 넣으면 인디스쿨에서도 그대로 보여요. 인증서·도감 사진의 점수는 예시 화면이에요.</p>
+<div id="copyArea" aria-hidden="true"></div>
+
+<script>
+{
+const RAW='https://raw.githubusercontent.com/rkdco1213-sudo/sagak-monster/main/post/';
+const GAME='https://rkdco1213-sudo.github.io/sagak-monster/';
+const B=[
+ ['p','안녕하세요 선생님들~'],
+ ['p','지난번에 <b>소수 몬스터</b> 올렸을 때 써 주시고 댓글 남겨 주신 선생님들 덕분에 힘 받아서, 이번엔 2학기 <b>사각형 단원</b>으로 하나 더 만들어 봤어요. 이번에도 포켓몬스터 골드버전 감성 그대로, 섬을 돌아다니면서 몬스터 잡고 도형 문제로 배틀하는 게임이에요ㅎㅎ'],
+ ['p',`👉 <a class="link" href="${GAME}">${GAME}</a>`],
+ ['img','00_cover.png','태블릿에서 하는 모습','wide'],
+ ['p','로그인이나 설치 없이 주소만 열면 바로 돼요. 태블릿, 컴퓨터, 폰 다 되고 한 번 열어 두면 와이파이가 끊겨도 돌아가요.'],
+ ['h','단계별로 올라가는 섬'],
+ ['p','이번엔 맵을 아예 새로 그렸어요. 아래 마을에서 출발해서 위쪽 성까지 한 단계씩 올라가는 구조예요.<br><b>1단계 수직 숲 → 2단계 평행 강 → 3단계 사다리꼴 언덕 → 4단계 마름모 광장 → 사각형 성</b>'],
+ ['img','16_zones.png','수직 숲 · 평행 강 · 사다리꼴 언덕 · 마름모 광장'],
+ ['p','구역마다 몬스터 4마리를 잡고, 그 구역 사람 부탁(퍼즐)까지 들어줘야 문지기가 길을 비켜 줘요. 그래서 앞 단계를 건너뛰고 못 올라가요ㅋㅋ 순서대로 차근차근 배우게 하고 싶어서 이렇게 만들었어요.'],
+ ['pair',['01_title.png','타이틀 화면'],['11_keeper.png','문지기가 남은 조건을 알려 줘요']],
+ ['h','배틀은 도형 그림 보고 풀기'],
+ ['pair',['06_encounter.png','풀숲에서 몬스터 등장'],['07_question.png','그림 보고 답 고르기']],
+ ['p','문제는 교과서 사각형 단원 범위로만 넣었어요.'],
+ ['ul',['수직인 직선, 수선 찾기','평행한 직선, 평행선 사이의 거리(모눈 세기)','사다리꼴·평행사변형 찾기, 평행사변형 각도(마주 보는 각, 이웃한 두 각의 합 180°)','마름모 성질과 네 변의 길이의 합','여러 가지 사각형의 관계 O/X, 수수께끼']],
+ ['p','틀리면 그림 위에 직각 표시나 평행 표시가 힌트로 뜨고 다시 풀 수 있어요.<br>사다리꼴 정의(평행한 변이 <b>한 쌍이라도</b> 있으면 사다리꼴)도 교과서대로 맞춰서, 평행사변형 그림에 "사다리꼴"이랑 "평행사변형"이 둘 다 정답이 되는 애매한 보기는 안 나오게 해 놨어요.'],
+ ['h','부탁 퍼즐이랑 보물상자'],
+ ['pair',['08_quest_talk.png','목수 모서리의 부탁'],['09_quest_puzzle.png','어느 점과 이어야 평행사변형이 될까?']],
+ ['p','"설계도 꼭짓점이 하나 지워졌어! 평행사변형이 되려면 어느 점이랑 이어야 할까?" 이런 퍼즐이에요. 교과서의 사각형 그리기 활동 느낌으로 넣었어요. 퍼즐은 틀려도 체력이 안 줄어서 애들이 부담 없이 해요.'],
+ ['pair',['10_hint.png','틀리면 정답 자리와 평행 표시가 힌트로'],['12_chest.png','보물상자 자물쇠 문제']],
+ ['p','풀숲 구석구석에 보물상자도 8개 숨겨 놨어요. 자물쇠 문제를 풀면 체력이 늘어나요.'],
+ ['h','도감, 진화, 박사 시험'],
+ ['p','잡은 몬스터는 짝꿍으로 데리고 다니면서 같이 싸워요. <b>사다리콩</b>을 키우면 <b>기울보(평행사변형) → 마름이(마름모) → 네모왕(정사각형)</b>으로 진화하는데, 조건이 하나씩 더해지면서 진화하는 거라 사각형 포함 관계 설명할 때 써먹기 좋더라고요.'],
+ ['img','13_dex.png','구역별 도감 앨범'],
+ ['p','성주까지 이기면 성 안 시험관한테 <b>사각형 박사 시험</b>(10문제)을 볼 수 있어요. 8개 이상 맞히면 인증서가 나오는데, 정답률이랑 탐험 시간도 같이 찍혀서 캡처해서 제출하게 하면 돼요.'],
+ ['img','14_cert.png','사각형 박사 인증서 (예시)'],
+ ['h','선생님들 쓰기 편하게'],
+ ['ul',['처음부터 끝까지 <b>30분 정도</b> 걸려요. 진행은 태블릿마다 저장돼서 다음 시간에 이어서 할 수 있어요.','주소 끝에 <b>#teacher</b>를 붙이면 모든 구역이 열린 <b>시연 모드</b>로 열려요. 수업 중에 4단계 화면 바로 보여 줄 때 좋아요. (학생 기록이랑 따로 저장돼요)','<b>도감·기록</b>에 문제 유형별 정답률이 나와서 애들이 어디서 많이 틀리는지 볼 수 있어요.','위쪽 <b>복습</b> 버튼으로 주제별 5문제씩 연습도 돼요.','<b>하는 법 → 학생용 QR 코드</b>를 칠판에 띄우면 애들이 태블릿으로 찍고 바로 들어와요.','태블릿 홈 화면에 추가하면 앱처럼 전체 화면으로 열려요. 수업 전에 한 번씩 열어 두면 와이파이가 불안해도 괜찮아요.','소리가 나니까 교실에서는 위쪽 소리 버튼으로 끄거나 이어폰 쓰게 해 주세요.']],
+ ['p','골드버전은 분위기만 참고했고, 포켓몬 캐릭터나 그림은 하나도 안 썼어요. 그림은 전부 직접 만들었거나 무료 공개 자료(Kenney)예요. 코드도 깃허브에 공개해 놨어요 → <a href="https://github.com/rkdco1213-sudo/sagak-monster">github.com/rkdco1213-sudo/sagak-monster</a><br>수업에서는 자유롭게 쓰셔도 되는데 판매만 안 해 주시면 감사하겠습니다!'],
+ ['p','써 보시고 버그나 난이도 의견 댓글로 남겨 주시면 계속 고쳐 볼게요 😊']
+];
+const $=s=>document.getElementById(s);
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+function render(copy){
+  const img=(f,c,cls)=>copy?`<p><img src="${RAW+f}" alt="${c}" width="${cls==='wide'?720:560}"></p>`:`<figure><img src="${f}" alt="${c}" class="${cls||''}" loading="lazy"><figcaption>${c}</figcaption></figure>`;
+  return B.map(b=>{
+    if(b[0]==='p')return `<p>${b[1]}</p>`;
+    if(b[0]==='h')return copy?`<p><b>■ ${b[1]}</b></p>`:`<h3>${b[1]}</h3>`;
+    if(b[0]==='ul')return `<ul>${b[1].map(x=>`<li>${x}</li>`).join('')}</ul>`;
+    if(b[0]==='img')return img(b[1],b[2],b[3]);
+    if(b[0]==='pair')return copy?b.slice(1).map(x=>`<p><img src="${RAW+x[0]}" alt="${x[1]}" width="400"></p>`).join(''):`<div class="pair">${b.slice(1).map(x=>img(x[0],x[1])).join('')}</div>`;
+    return '';
+  }).join('\n');
+}
+$('body').innerHTML=render(false);
+const strip=h=>h.replace(/<br>/g,'\n').replace(/<[^>]+>/g,'');
+const plain=()=>B.map(b=>b[0]==='p'?strip(b[1]):b[0]==='h'?'■ '+b[1]:b[0]==='ul'?b[1].map(x=>'- '+strip(x)).join('\n'):b[0]==='img'?`[사진: ${b[2]}]`:b.slice(1).map(x=>`[사진: ${x[1]}]`).join('\n')).join('\n\n');
+const toast=t=>{const el=$('toast');el.textContent=t;clearTimeout(toast.t);toast.t=setTimeout(()=>el.textContent='',4000)};
+function selectCopy(html){
+  const a=$('copyArea');a.innerHTML=html;
+  const r=document.createRange();r.selectNodeContents(a);const s=getSelection();s.removeAllRanges();s.addRange(r);
+  let ok=false;try{ok=document.execCommand('copy')}catch(e){}
+  s.removeAllRanges();a.innerHTML='';return ok;
+}
+$('copyTitle').onclick=()=>{
+  const t=$('title').textContent;
+  const fb=()=>toast(selectCopy(esc(t))?'제목을 복사했어요. 인디스쿨 제목 칸에 붙여 넣으세요.':'복사가 안 됐어요. 제목을 드래그해서 직접 복사해 주세요.');
+  try{navigator.clipboard.writeText(t).then(()=>toast('제목을 복사했어요. 인디스쿨 제목 칸에 붙여 넣으세요.'),fb)}catch(e){fb()}
+};
+$('copyBody').onclick=()=>{
+  const html=render(true),fb=()=>toast(selectCopy(html)?'본문을 사진까지 복사했어요. 본문 칸에 붙여 넣으세요.':'복사가 안 됐어요. 아래 글을 드래그해서 복사해 주세요.');
+  try{
+    const item=new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([plain()],{type:'text/plain'})});
+    navigator.clipboard.write([item]).then(()=>toast('본문을 사진까지 복사했어요. 본문 칸에 붙여 넣으세요.'),fb);
+  }catch(e){fb()}
+};
+$('copyText').onclick=()=>{
+  const fb=()=>toast(selectCopy('<pre>'+esc(plain())+'</pre>')?'글자만 복사했어요. [사진] 자리에 사진을 넣어 주세요.':'복사가 안 됐어요.');
+  try{navigator.clipboard.writeText(plain()).then(()=>toast('글자만 복사했어요. [사진] 자리에 사진을 넣어 주세요.'),fb)}catch(e){fb()}
+};
+}
+</script>
+</body>
+</html>
